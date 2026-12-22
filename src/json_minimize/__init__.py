@@ -1,3 +1,5 @@
 """Reduce a JSON fixture while preserving a caller-defined failure predicate."""
 
-__all__: list[str] = []
+from ._core import JSONValue, LimitExceeded, MinimizeResult, Termination, minimize
+
+__all__ = ["JSONValue", "LimitExceeded", "MinimizeResult", "Termination", "minimize"]

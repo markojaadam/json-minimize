@@ -4,4 +4,4 @@ This project follows [Semantic Versioning](https://semver.org). Before 1.0, mino
 
 ## 0.1.0 - unreleased
 
-- Initial release.
+- Initial release: `minimize`, `MinimizeResult`, `LimitExceeded`.
