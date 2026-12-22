@@ -45,13 +45,14 @@ assert result.termination == "completed"
 - `simplify_scalars`: also try non-empty string to `""`, non-zero integer to `0`,
   non-zero float to `0.0` and `true` to `false`. A value never changes JSON type, and
   object keys are never rewritten.
-- `max_depth`: maximum container nesting. `[]` has depth 1, a scalar has depth 0.
+- `max_depth`: maximum container nesting. `[]` has depth 1, a scalar has depth 0. There is a
+  hard ceiling of 500 levels; a larger `max_depth` is accepted but does not raise it.
 
 Errors:
 
 - Invalid arguments or data raise `TypeError` or `ValueError`.
-- Data nested deeper than `max_depth`, which includes cyclic structures, raises
-  `LimitExceeded` (a `ValueError`).
+- Data nested deeper than `max_depth` or 500 levels, whichever is smaller, raises
+  `LimitExceeded` (a `ValueError`). This includes cyclic structures.
 - If the predicate is false for the original data, `ValueError` is raised. An exception
   raised by that first call propagates.
 - Later `Exception`s from the predicate count as "not reproducing" and are tallied in
@@ -89,8 +90,10 @@ the scalar simplifications. Passes repeat until one changes nothing or the budge
 - There are at most `max_attempts` predicate calls, each with a copy proportional to the
   document size. Cached candidates still cost time to serialize.
 - Objects that are referenced several times in `data` are expanded into separate copies.
-- Serialization is subject to Python's recursion limit, so a very large `max_depth` does
-  not guarantee that such deep data can be processed.
+- Python's `json` module recurses once per nesting level, hence the 500-level ceiling. If
+  you call `minimize` with little recursion headroom left and Python raises
+  `RecursionError` while the input is first serialized, it is reported as `LimitExceeded`.
+  Threads with a very small custom stack size are not supported.
 
 ## Limitations
 

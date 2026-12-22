@@ -13,6 +13,10 @@ from typing import Any, Literal, TypeAlias
 JSONValue: TypeAlias = "bool | int | float | str | list[JSONValue] | dict[str, JSONValue] | None"
 Termination: TypeAlias = Literal["completed", "budget_exhausted"]
 
+# Hard nesting ceiling. ``json`` recurses once per level, and interpreters differ in
+# whether and when they stop that, so depth is bounded here before anything recurses.
+_DEPTH_CEILING = 500
+
 _SURROGATE = re.compile("[\ud800-\udfff]")
 
 
@@ -73,7 +77,7 @@ def _copy(value: Any, max_depth: int | None) -> Any:
         if isinstance(item, (dict, list)):
             depth += 1
             if max_depth is not None and depth > max_depth:
-                raise LimitExceeded(f"data is nested deeper than max_depth={max_depth}")
+                raise LimitExceeded(f"data is nested deeper than the limit of {max_depth} levels")
             children: list[tuple[Any, Any]]
             copied: Any
             if isinstance(item, dict):
@@ -269,7 +273,8 @@ def minimize(
     globally minimal.
 
     Raises ``TypeError`` or ``ValueError`` for invalid arguments or data,
-    ``LimitExceeded`` if containers nest deeper than ``max_depth``, and
+    ``LimitExceeded`` if containers nest deeper than ``max_depth`` or 500 levels
+    (whichever is smaller), and
     ``ValueError`` if the predicate is false for the original data. An exception from
     that first predicate call propagates; later ``Exception`` subclasses count as
     "not reproducing".
@@ -280,7 +285,7 @@ def minimize(
     _check_int("max_depth", max_depth)
     if not isinstance(simplify_scalars, bool):
         raise TypeError("simplify_scalars must be a bool")
-    value = _copy(data, max_depth)
+    value = _copy(data, min(max_depth, _DEPTH_CEILING))
     try:
         encoded = _encode(value)
     except RecursionError:

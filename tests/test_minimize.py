@@ -238,6 +238,28 @@ def test_depth_limit() -> None:
         minimize(deep, lambda _: True, max_depth=100_000)
 
 
+@pytest.mark.parametrize("max_depth", [500, 100_000])
+def test_depth_ceiling(max_depth: int) -> None:
+    deep: Any = 1
+    for _ in range(500):
+        deep = [deep]
+    text = compact(deep)
+    result = minimize(deep, lambda d: compact(d) == text, max_depth=max_depth)
+    assert result.final_bytes == len(text)
+    assert json.loads(result.to_json())["value"] == deep
+    with pytest.raises(LimitExceeded):
+        minimize([deep], lambda _: True, max_depth=max_depth)
+
+
+def test_recursion_error_on_input_becomes_limit_exceeded(monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_headroom(_: Any) -> bytes:
+        raise RecursionError
+
+    monkeypatch.setattr("json_minimize._core._encode", no_headroom)
+    with pytest.raises(LimitExceeded):
+        minimize([1], lambda _: True)
+
+
 def test_types_are_never_changed() -> None:
     data: Any = [1, 1.0, True]
 
