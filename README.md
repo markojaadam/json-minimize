@@ -6,7 +6,7 @@ You have a large JSON document that triggers a bug and want a small one that sti
 triggers it. `minimize` removes object members and array elements, and simplifies
 scalar values, for as long as your Python predicate stays true.
 
-Status: pre-release. Python 3.11 or newer, no runtime dependencies.
+Python 3.11 or newer, no runtime dependencies.
 
 ## Install
 
