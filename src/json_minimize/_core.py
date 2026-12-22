@@ -189,7 +189,19 @@ class _Reducer:
         size = max(len(container) // 2, 1)
         while True:
             start = 0
+            rejected = False  # whether the chunk just before ``start`` could not be removed
             while start < len(container):
+                # Removing either of two equal neighbouring chunks of a list gives the same
+                # document. Skip it here: serializing each repeat just to find it in the
+                # cache would be quadratic, and ``max_attempts`` does not bound cache hits.
+                if (
+                    rejected
+                    and isinstance(container, list)
+                    and _encode(container[start - size : start])
+                    == _encode(container[start : start + size])
+                ):
+                    start += size
+                    continue
                 before: Any
                 if isinstance(container, dict):
                     before = dict(container)
@@ -208,6 +220,7 @@ class _Reducer:
                             container.update(before)
                         else:
                             container.extend(before)
+                rejected = not accepted
                 if accepted:
                     changed = True
                 else:

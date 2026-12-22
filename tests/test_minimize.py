@@ -284,6 +284,41 @@ def test_cache_saves_attempts_and_distinguishes_member_order() -> None:
     assert compact(result.value) == '{"z":0,"a":0}'
 
 
+@pytest.mark.parametrize("element", [0, {"a": 1}])
+def test_repeated_elements_are_not_serialized_once_each(
+    element: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    encode = json_minimize._core._encode
+    encoded = 0
+
+    def counting(value: Any) -> bytes:
+        nonlocal encoded
+        result = encode(value)
+        encoded += len(result)
+        return result
+
+    monkeypatch.setattr("json_minimize._core._encode", counting)
+    size = 2000
+    result = minimize(
+        [element] * size, lambda d: len(d) == size, max_attempts=50, simplify_scalars=False
+    )
+    # Without skipping repeats this is about ``size`` full serializations.
+    assert encoded < 100 * result.initial_bytes
+
+
+def test_equal_chunks_are_not_skipped_after_an_accepted_removal() -> None:
+    result = minimize([1, 1, 1, 1, 1, 1], lambda d: len(d) >= 3, simplify_scalars=False)
+    assert result.value == [1, 1, 1]
+
+
+def test_chunks_that_differ_only_in_type_are_not_skipped() -> None:
+    def pred(doc: Any) -> bool:
+        return compact(doc) in ("[1,true,1.0]", "[1,1.0]")
+
+    result = minimize([1, True, 1.0], pred, simplify_scalars=False)
+    assert compact(result.value) == "[1,1.0]"
+
+
 def test_lone_surrogate_and_non_ascii() -> None:
     data: Any = json.loads('["\\ud800", "é"]')
     result = minimize(data, lambda d: d == data)
