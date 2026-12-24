@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "json-minimize"
-version = "0.1.1"
+version = "0.1.2"
 description = "Reduce a JSON fixture while preserving a caller-defined failure predicate."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -17,6 +17,11 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/markojaadam/json-minimize"
+Issues = "https://github.com/markojaadam/json-minimize/issues"
+Changelog = "https://github.com/markojaadam/json-minimize/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13"]
